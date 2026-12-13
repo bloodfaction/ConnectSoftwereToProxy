@@ -163,7 +163,7 @@ def install_packages(packages: Sequence[str], python: str, runner: Runner) -> in
     if externally_managed(python):
         return 126
     if not ensure_pip(python, runner):
-        print("خطا: pip در دسترس نیست و نصب خودکار آن نیز شکست خورد.", file=sys.stderr)
+        print("error: pip is not available and installing it automatically failed.", file=sys.stderr)
         return 127
     return runner([python, "-m", "pip", "install", "--upgrade", *packages])
 
@@ -220,18 +220,18 @@ def platform_warnings(
         missing = [tool for tool in ("iptables", "ip6tables") if not tool_available(tool, which, dirs)]
         if missing:
             warnings.append(
-                "ابزارهای %s یافت نشدند؛ مسیریابی per-process روی Linux به آن‌ها نیاز دارد." % ", ".join(missing)
+                "missing system tools: %s; per-process routing on Linux requires them." % ", ".join(missing)
             )
     elif platform.startswith("win"):
         dll = os_env_dll_path()
         candidates = ["WinDivert.dll", "WinDivert64.dll", dll or ""]
         if not any(shutil.which(name) or (Path(name).is_file() if name else False) for name in candidates):
             warnings.append(
-                "WinDivert.dll یافت نشد؛ بازنویسی بسته‌ها روی Windows به آن نیاز دارد (در پوشهٔ برنامه یا کنار c2p.exe قرار دهید)."
+                "WinDivert.dll not found; packet rewriting on Windows requires it (place it in the program folder or next to c2p.exe)."
             )
     elif platform == "darwin":
         warnings.append(
-            "روی macOS مسیریابی per-process از طریق پروکسی محیطی ممکن است؛ از «c2p run» استفاده کنید."
+            "on macOS, per-process routing relies on proxy environment variables; use 'c2p run'."
         )
     return warnings
 
@@ -256,14 +256,14 @@ def launch_command(python: str, which=None, project_root: Path = PROJECT_ROOT) -
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="c2p-bootstrap",
-        description="بررسی و نصب خودکار وابستگی‌ها سپس اجرای c2p",
+        description="Check the environment, install what is missing, then launch c2p",
     )
-    parser.add_argument("--check", action="store_true", help="فقط گزارش وضعیت؛ بدون اجرا")
-    parser.add_argument("--no-install", action="store_true", help="اگر وابستگی نبود، شکست بخوان")
+    parser.add_argument("--check", action="store_true", help="Print a status report and exit without launching")
+    parser.add_argument("--no-install", action="store_true", help="Fail instead of installing when a dependency is missing")
     parser.add_argument(
         "--no-project-install",
         action="store_true",
-        help="نصب خودِ بستهٔ c2p را رد کن (اجرا با python -m c2p)",
+        help="Skip installing the c2p package itself (run with python -m c2p)",
     )
     return parser
 
@@ -294,11 +294,11 @@ def main(
     python = python or sys.executable
     root = Path(project_root) if project_root else PROJECT_ROOT
 
-    print("بررسی محیط c2p…")
+    print("Checking c2p environment…")
 
     if not python_supported():
         print(
-            "خطا: به پایتون %d.%d یا بالاتر نیاز دارد (نسخهٔ پیدا شده: %d.%d.%d)."
+            "error: Python %d.%d or newer is required (found %d.%d.%d)."
             % (MIN_PYTHON[0], MIN_PYTHON[1], *python_version()),
             file=sys.stderr,
         )
@@ -307,7 +307,7 @@ def main(
     missing_modules = missing_imports()
     if missing_modules:
         print(
-            "خطا: ماژول‌های استاندارد زیر یافت نشدند: %s" % ", ".join(missing_modules),
+            "error: standard-library modules are missing: %s" % ", ".join(missing_modules),
             file=sys.stderr,
         )
         return 1
@@ -315,48 +315,48 @@ def main(
     missing = missing_packages()
     if missing:
         if args.no_install:
-            print("خطا: پکیج‌های زیر نصب نیستند: %s" % ", ".join(missing), file=sys.stderr)
+            print("error: the following packages are not installed: %s" % ", ".join(missing), file=sys.stderr)
             return 1
         rc = install_packages(missing, python, runner)
         if rc == 126:
             print(
-                "خطا: این محیط توسط سیستم مدیریت می‌شود (PEP 668) و اجازهٔ نصب سراسری نمی‌دهد.\n"
-                "برای نصب پکیج‌ها یک venv بسازید: python -m venv .venv && .venv/bin/python -m c2p.bootstrap",
+                "error: this interpreter is managed by the system (PEP 668) and does not allow global installs.\n"
+                "create a virtual environment first: python -m venv .venv && .venv/bin/python -m c2p.bootstrap",
                 file=sys.stderr,
             )
             return 1
         if rc != 0:
-            print("خطا: نصب %s شکست خورد." % ", ".join(missing), file=sys.stderr)
+            print("error: installing %s failed." % ", ".join(missing), file=sys.stderr)
             return 1
-        print("نصب پکیج‌های مورد نیاز انجام شد: %s" % ", ".join(missing))
+        print("installed the required packages: %s" % ", ".join(missing))
 
     installed = project_installed()
     if not installed and not args.no_install and not args.no_project_install:
         rc = install_project(python, runner, root)
         if rc == 0:
             installed = True
-            print("بستهٔ c2p نصب شد؛ دستور «c2p» در دسترس است.")
+            print("c2p installed; the c2p command is now available.")
         elif rc == 126:
             print(
-                "این محیط توسط سیستم مدیریت می‌شود (PEP 668)؛ نصب خودِ بسته رد شد.\n"
-                "اگر دستور «c2p» را دستی می‌خواهید: pipx install . یا در یک venv نصب کنید.",
+                "this interpreter is managed by the system (PEP 668); installing the package was skipped.\n"
+                "if you want the c2p command: pipx install . or install it inside a virtual environment.",
                 file=sys.stderr,
             )
         else:
-            print("نصب خودِ بسته ممکن نشد؛ با «python -m c2p» ادامه می‌دهیم.", file=sys.stderr)
+            print("could not install the package; continuing with python -m c2p.", file=sys.stderr)
 
     for warning in platform_warnings(which=which):
-        print("هشدار: %s" % warning, file=sys.stderr)
+        print("warning: %s" % warning, file=sys.stderr)
 
     if args.check:
-        print("پایتون: %d.%d.%d" % python_version())
-        print("پکیج‌های سوم‌شخص: %s" % (", ".join(missing) if missing else "لازم نیست"))
-        print("بستهٔ c2p: %s" % ("نصب‌شده" if installed else "از این پوشه اجرا می‌شود"))
-        print("دستور اجرا: %s" % " ".join([*launch_command(python, which, root), "serve", *args.forwarded]))
+        print("python: %d.%d.%d" % python_version())
+        print("third-party packages: %s" % (", ".join(missing) if missing else "none required"))
+        print("c2p package: %s" % ("installed" if installed else "run from this checkout"))
+        print("launch command: %s" % " ".join([*launch_command(python, which, root), "serve", *args.forwarded]))
         return 0
 
     command = [*launch_command(python, which, root), "serve", *args.forwarded]
-    print("در حال اجرا: %s" % " ".join(command))
+    print("starting: %s" % " ".join(command))
     return runner(command)
 
 

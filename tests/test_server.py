@@ -173,7 +173,7 @@ class DashboardTests(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertFalse(payload["ok"])
-        self.assertIn("فعال", payload["error"])
+        self.assertIn("already", payload["error"])
         status, _, payload = self._get("/api/state")
         self.assertTrue(payload["running"])
         self.assertEqual(payload["local_port"], self.router.installed[0][1])
