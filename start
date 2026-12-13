@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# c2p launcher — verifies the environment, installs what is missing, then
+# c2p launcher - verifies the environment, installs what is missing, then
 # starts the dashboard.  Extra arguments are forwarded to "c2p serve"
 # (for example: ./start --no-browser --port 9000).
 set -u
@@ -15,8 +15,8 @@ for candidate in python3 python; do
 done
 
 if [ -z "$PY" ]; then
-    echo "خطا: پایتون ۳.۹ یا بالاتر پیدا نشد." >&2
-    echo "پایتون را از https://www.python.org نصب کنید و دوباره اجرا کنید." >&2
+    echo "Error: Python 3.9 or newer was not found." >&2
+    echo "Install Python from https://www.python.org and run this script again." >&2
     exit 1
 fi
 
