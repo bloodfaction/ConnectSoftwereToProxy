@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "c2p"
+version = "0.1.0"
+description = "Route a single application's traffic through an HTTP CONNECT or SOCKS5 proxy"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "c2p contributors" }]
+keywords = ["proxy", "socks5", "http-connect", "iptables", "windivert", "per-process"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Internet :: Proxy Servers",
+    "Topic :: System :: Networking",
+]
+dependencies = []
+
+[project.scripts]
+c2p = "c2p.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["c2p*"]
+
+[tool.setuptools.package-data]
+c2p = ["web/*.html", "web/*.css", "web/*.js"]
