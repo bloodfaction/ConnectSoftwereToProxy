@@ -189,16 +189,16 @@ def _proxy_from_body(body: dict) -> ProxyConfig:
     proxy = body.get("proxy") or {}
     kind = str(proxy.get("kind") or "http")
     if kind not in ("http", "socks5"):
-        raise ApiError("نوع پروکسی باید http یا socks5 باشد")
+        raise ApiError("proxy kind must be http or socks5")
     host = str(proxy.get("host") or "").strip()
     if not host:
-        raise ApiError("آدرس پروکسی خالی است")
+        raise ApiError("proxy address is empty")
     try:
         port = int(proxy.get("port") or 0)
     except (TypeError, ValueError):
-        raise ApiError("پورت پروکسی نامعتبر است")
+        raise ApiError("invalid proxy port")
     if not 1 <= port <= 65535:
-        raise ApiError("پورت پروکسی باید بین ۱ و ۶۵۵۳۵ باشد")
+        raise ApiError("proxy port must be between 1 and 65535")
     return ProxyConfig(
         kind=kind,
         host=host,
@@ -217,7 +217,7 @@ def _target_from_body(body: dict) -> Target:
         partial=bool(body.get("partial", False)),
     )
     if target.name is None and target.pid is None:
-        raise ApiError("لطفاً نام برنامه را وارد کنید یا یک PID انتخاب کنید")
+        raise ApiError("enter a program name or select a PID")
     return target
 
 
@@ -225,7 +225,7 @@ class DashboardApiMixin:
     def start_session(self, body: dict) -> dict:
         try:
             if self.submit(self.engine.status())["running"]:
-                raise ApiError("یک اتصال از قبل فعال است؛ ابتدا «قطع اتصال» را بزنید")
+                raise ApiError("a connection is already active; stop it first")
         except ApiError:
             raise
         except Exception:

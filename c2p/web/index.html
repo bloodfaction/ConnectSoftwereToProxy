@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>c2p — وصل کردن یک برنامه به پروکسی</title>
+  <title>c2p — Route one application through a proxy</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -12,88 +12,89 @@
       <span class="logo" aria-hidden="true">c2p</span>
       <div>
         <h1>Connect Software To Proxy</h1>
-        <p>تونل‌سازی فقط برای یک برنامه، نه کل سیستم</p>
+        <p>Tunnel one application only — not the whole system</p>
       </div>
     </div>
-    <div id="status-pill" class="pill idle">متوقف</div>
+    <div id="status-pill" class="pill idle">Stopped</div>
   </header>
 
   <main>
     <section class="card">
-      <h2><span class="step">۱</span> برنامه هدف</h2>
-      <p class="hint">نام فایل اجرایی یا مسیر کامل را وارد کنید. برنامه باید همین حالا در حال اجرا باشد.</p>
+      <h2><span class="step">1</span> Target application</h2>
+      <p class="hint">Enter the executable name or a full path. The program must already be running.</p>
       <div class="row">
-        <input id="program-name" type="text" placeholder="مثلاً chrome.exe یا /usr/bin/firefox" autocomplete="off">
-        <button id="find-btn" class="secondary" type="button">پیدا کردن</button>
+        <input id="program-name" type="text" placeholder="e.g. chrome.exe or /usr/bin/firefox" autocomplete="off">
+        <button id="find-btn" class="secondary" type="button">Find</button>
       </div>
       <div id="matches" class="matches" aria-live="polite"></div>
       <p id="find-message" class="message muted"></p>
     </section>
 
     <section class="card">
-      <h2><span class="step">۲</span> پروکسی</h2>
+      <h2><span class="step">2</span> Proxy</h2>
       <div class="grid2">
         <label class="field">
-          <span>نوع پروکسی</span>
+          <span>Proxy type</span>
           <select id="proxy-kind">
             <option value="http">HTTP CONNECT</option>
             <option value="socks5">SOCKS5</option>
           </select>
         </label>
         <label class="field">
-          <span>آدرس</span>
+          <span>Address</span>
           <input id="proxy-host" type="text" placeholder="127.0.0.1" autocomplete="off">
         </label>
         <label class="field">
-          <span>پورت</span>
+          <span>Port</span>
           <input id="proxy-port" type="number" value="1080" min="1" max="65535">
         </label>
         <label class="field">
-          <span>نام کاربری (اختیاری)</span>
+          <span>Username (optional)</span>
           <input id="proxy-user" type="text" autocomplete="off">
         </label>
         <label class="field">
-          <span>رمز (اختیاری)</span>
+          <span>Password (optional)</span>
           <input id="proxy-pass" type="password" autocomplete="off">
         </label>
       </div>
       <div class="row">
-        <button id="test-proxy-btn" class="secondary" type="button">تست اتصال پروکسی</button>
+        <button id="test-proxy-btn" class="secondary" type="button">Test proxy</button>
         <span id="proxy-test-result" class="message muted"></span>
       </div>
     </section>
 
     <section class="card">
-      <h2><span class="step">۳</span> اتصال</h2>
+      <h2><span class="step">3</span> Connection</h2>
       <div class="grid2">
         <label class="field">
-          <span>پورت رله محلی</span>
+          <span>Local relay port</span>
           <input id="local-port" type="number" value="10809" min="1" max="65535">
         </label>
         <label class="field checkbox">
           <input id="block-quic" type="checkbox">
-          <span>مسدود کردن QUIC/HTTP3 (برای برنامه‌هایی که UDP را ترجیح می‌دهند)</span>
+          <span>Block QUIC/HTTP3 (for programs that prefer UDP)</span>
         </label>
       </div>
       <div class="row actions">
-        <button id="start-btn" class="primary" type="button">اتصال</button>
-        <button id="stop-btn" class="danger" type="button" disabled>قطع اتصال</button>
+        <button id="start-btn" class="primary" type="button">Connect</button>
+        <button id="stop-btn" class="danger" type="button" disabled>Disconnect</button>
       </div>
       <p id="engine-message" class="message"></p>
+      <input id="selected-pid" type="hidden" value="">
     </section>
 
     <section class="card log-card">
       <div class="log-head">
-        <h2>لاگ فعالیت</h2>
-        <button id="clear-log" class="ghost small" type="button">پاک کردن</button>
+        <h2>Activity log</h2>
+        <button id="clear-log" class="ghost small" type="button">Clear</button>
       </div>
       <pre id="log" class="log" aria-live="polite"></pre>
     </section>
   </main>
 
   <footer>
-    <p>راهنما: این برنامه برای تونل زدن ترافیک یک اپلیکیشن مشخص ساخته شده است. اتصال رله فقط روی <code>127.0.0.1</code> بسته می‌شود.</p>
-    <p class="muted">در Linux معمولاً دسترسی root و ماژول <code>owner</code> در iptables لازم است؛ در Windows به WinDivert و دسترسی مدیر نیاز دارد.</p>
+    <p>How it works: this dashboard redirects the TCP traffic of a single application to a local relay, which forwards it through your proxy. The relay listens on <code>127.0.0.1</code> only.</p>
+    <p class="muted">On Linux, root access and the <code>owner</code> iptables module are usually required; on Windows, WinDivert and administrator rights are needed.</p>
   </footer>
   <script src="/static/app.js"></script>
 </body>

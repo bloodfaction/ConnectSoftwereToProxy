@@ -24,6 +24,7 @@ async function api(path, options = {}) {
 
 function setMessage(text, kind = "") {
   const node = $("engine-message");
+  if (!node) return;
   node.textContent = text || "";
   node.className = `message ${kind}`.trim();
 }
@@ -39,23 +40,28 @@ function setBusy(next) {
 }
 
 function proxyPayload() {
-  const port = Number($("proxy-port").value || 0);
+  const portField = $("proxy-port");
+  const kindField = $("proxy-kind");
+  const hostField = $("proxy-host");
+  const userField = $("proxy-user");
+  const passField = $("proxy-pass");
   return {
-    kind: $("proxy-kind").value,
-    host: $("proxy-host").value.trim(),
-    port,
-    username: $("proxy-user").value.trim(),
-    password: $("proxy-pass").value,
+    kind: kindField ? kindField.value : "http",
+    host: hostField ? hostField.value.trim() : "",
+    port: portField ? Number(portField.value || 0) : 0,
+    username: userField ? userField.value.trim() : "",
+    password: passField ? passField.value : "",
   };
 }
 
 function renderMatches(matches) {
   const box = $("matches");
+  if (!box) return;
   box.textContent = "";
   if (!matches || matches.length === 0) {
     const empty = document.createElement("div");
     empty.className = "message muted";
-    empty.textContent = "برنامه‌ای پیدا نشد. مطمئن شوید نام درست و در حال اجرا باشد.";
+    empty.textContent = "No matching program found. Check the name and make sure it is running.";
     box.appendChild(empty);
     return;
   }
@@ -72,9 +78,13 @@ function renderMatches(matches) {
     row.addEventListener("click", () => {
       document.querySelectorAll(".match").forEach((node) => node.classList.remove("selected"));
       row.classList.add("selected");
-      $("selected-pid").value = String(item.pid);
-      $("find-message").textContent = `انتخاب شد: ${item.name} (PID ${item.pid})`;
-      $("find-message").className = "message ok";
+      const pidField = $("selected-pid");
+      if (pidField) pidField.value = String(item.pid);
+      const message = $("find-message");
+      if (message) {
+        message.textContent = `Selected: ${item.name} (PID ${item.pid})`;
+        message.className = "message ok";
+      }
     });
     box.appendChild(row);
   });
@@ -82,49 +92,60 @@ function renderMatches(matches) {
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
   }[char]));
 }
 
 async function findProgram() {
-  const name = $("program-name").value.trim();
+  const nameField = $("program-name");
+  const name = nameField ? nameField.value.trim() : "";
+  const message = $("find-message");
   if (!name) {
-    $("find-message").textContent = "نام برنامه را وارد کنید.";
-    $("find-message").className = "message error";
+    if (message) {
+      message.textContent = "Enter a program name or path.";
+      message.className = "message error";
+    }
     return;
   }
   try {
     const data = await api(`/api/find?name=${encodeURIComponent(name)}`);
     renderMatches(data.matches || []);
-    $("selected-pid").value = "";
+    const pidField = $("selected-pid");
+    if (pidField) pidField.value = "";
   } catch (error) {
-    $("find-message").textContent = error.message;
-    $("find-message").className = "message error";
+    if (message) {
+      message.textContent = error.message;
+      message.className = "message error";
+    }
   }
 }
 
 async function startSession() {
-  const name = $("program-name").value.trim();
-  const pidValue = $("selected-pid").value;
+  const nameField = $("program-name");
+  const pidField = $("selected-pid");
+  const name = nameField ? nameField.value.trim() : "";
+  const pidValue = pidField ? pidField.value : "";
   if (!name && !pidValue) {
-    setMessage("اول برنامه را پیدا کنید یا نامش را وارد کنید.", "error");
+    setMessage("Find the program first or enter its name.", "error");
     return;
   }
   const payload = {
     name: name || null,
     pid: pidValue ? Number(pidValue) : null,
     proxy: proxyPayload(),
-    port: Number($("local-port").value || 0),
-    block_quic: $("block-quic").checked,
+    port: Number(($("local-port") || {}).value || 0),
+    block_quic: Boolean($("block-quic") && $("block-quic").checked),
   };
   setBusy(true);
-  setMessage("در حال اتصال…");
+  setMessage("Connecting…");
   try {
     const result = await api("/api/start", { method: "POST", body: JSON.stringify(payload) });
-    setMessage(
-      `متصل شد: ${payload.name || `PID ${payload.pid}`} — پروکسی ${result.proxy} — رله 127.0.0.1:${result.local_port}`,
-      "ok",
-    );
+    const label = payload.name || `PID ${payload.pid}`;
+    setMessage(`Connected: ${label} — proxy ${result.proxy} — relay 127.0.0.1:${result.local_port}`, "ok");
     await refreshState();
   } catch (error) {
     setMessage(error.message, "error");
@@ -137,7 +158,7 @@ async function stopSession() {
   setBusy(true);
   try {
     await api("/api/stop", { method: "POST", body: "{}" });
-    setMessage("اتصال قطع شد.", "ok");
+    setMessage("Connection closed.", "ok");
     await refreshState();
   } catch (error) {
     setMessage(error.message, "error");
@@ -148,14 +169,15 @@ async function stopSession() {
 
 async function testProxy() {
   const node = $("proxy-test-result");
-  node.textContent = "در حال تست…";
+  if (!node) return;
+  node.textContent = "Testing…";
   node.className = "message muted";
   try {
     const result = await api("/api/test-proxy", { method: "POST", body: JSON.stringify({ proxy: proxyPayload() }) });
-    node.textContent = result.ok ? "اتصال با پروکسی موفق بود." : `خطا: ${result.error}`;
+    node.textContent = result.ok ? "Proxy connection succeeded." : `Error: ${result.error}`;
     node.className = `message ${result.ok ? "ok" : "error"}`;
   } catch (error) {
-    node.textContent = `خطا: ${error.message}`;
+    node.textContent = `Error: ${error.message}`;
     node.className = "message error";
   }
 }
@@ -165,14 +187,16 @@ async function refreshState() {
     const status = await api("/api/state");
     const pill = $("status-pill");
     const running = Boolean(status.running);
-    pill.textContent = running ? "در حال اتصال" : "متوقف";
-    pill.className = `pill ${running ? "live" : "idle"}`;
+    if (pill) {
+      pill.textContent = running ? "Connected" : "Stopped";
+      pill.className = `pill ${running ? "live" : "idle"}`;
+    }
     $("start-btn").disabled = running || busy;
     $("stop-btn").disabled = !running || busy;
     if (running) {
-      const target = status.target === null || status.target === undefined ? "برنامه" : status.target;
+      const target = status.target === null || status.target === undefined ? "program" : status.target;
       const pids = (status.pids || []).join(", ");
-      const summary = `${target}${pids ? ` (PID ${pids})` : ""} — پروکسی: ${status.proxy} — رله: 127.0.0.1:${status.local_port}`;
+      const summary = `${target}${pids ? ` (PID ${pids})` : ""} — proxy: ${status.proxy} — relay: 127.0.0.1:${status.local_port}`;
       if (!$("engine-message").textContent || !$("engine-message").classList.contains("ok")) {
         setMessage(summary, "ok");
       }
