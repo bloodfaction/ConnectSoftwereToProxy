@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# c2p launcher — verifies the environment, installs what is missing, then
+# starts the dashboard.  Extra arguments are forwarded to "c2p serve"
+# (for example: ./start --no-browser --port 9000).
+set -u
+
+cd "$(dirname "$0")" || exit 1
+
+PY=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        PY="$candidate"
+        break
+    fi
+done
+
+if [ -z "$PY" ]; then
+    echo "خطا: پایتون ۳.۹ یا بالاتر پیدا نشد." >&2
+    echo "پایتون را از https://www.python.org نصب کنید و دوباره اجرا کنید." >&2
+    exit 1
+fi
+
+exec "$PY" -m c2p.bootstrap "$@"
