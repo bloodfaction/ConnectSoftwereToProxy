@@ -211,13 +211,27 @@ def _proxy_from_body(body: dict) -> ProxyConfig:
 def _target_from_body(body: dict) -> Target:
     pid = body.get("pid")
     name = body.get("name")
+    pids = None
+    raw_pids = body.get("pids")
+    if isinstance(raw_pids, list):
+        parsed = []
+        for value in raw_pids:
+            try:
+                candidate = int(value)
+            except (TypeError, ValueError):
+                continue
+            if candidate > 0 and candidate not in parsed:
+                parsed.append(candidate)
+        if parsed:
+            pids = parsed
     target = Target(
         name=str(name) if name and str(name).strip() else None,
         pid=int(pid) if pid not in (None, "", 0) else None,
         partial=bool(body.get("partial", False)),
+        pids=pids,
     )
-    if target.name is None and target.pid is None:
-        raise ApiError("enter a program name or select a PID")
+    if target.name is None and target.pid is None and not target.pids:
+        raise ApiError("enter a program name or select at least one PID")
     return target
 
 

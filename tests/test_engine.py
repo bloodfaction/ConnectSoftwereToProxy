@@ -62,6 +62,23 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(router.uninstalled, [os.getpid()])
         self.assertFalse((await engine.status())["running"])
 
+    async def test_start_with_multiple_pids(self):
+        proxy = await FakeHttpProxy().start()
+        self.addAsyncCleanup(proxy.stop)
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+        self.addCleanup(child.wait)
+        self.addCleanup(child.terminate)
+        router = RecordingRouter()
+        engine = Engine(log=Log(), options=EngineOptions(local_port=0), router=router)
+        result = await engine.start(
+            Target(pids=[os.getpid(), child.pid]),
+            ProxyConfig(kind="http", host="127.0.0.1", port=proxy.port),
+        )
+        self.assertEqual(set(result.pids), {os.getpid(), child.pid})
+        self.assertEqual({pid for pid, _, _ in router.installed}, {os.getpid(), child.pid})
+        await engine.stop()
+        self.assertEqual(set(router.uninstalled), {os.getpid(), child.pid})
+
     async def test_block_quic_is_forwarded(self):
         proxy = await FakeHttpProxy().start()
         self.addAsyncCleanup(proxy.stop)

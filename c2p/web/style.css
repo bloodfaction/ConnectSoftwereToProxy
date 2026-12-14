@@ -121,7 +121,12 @@ button.secondary { background: var(--bg-soft); }
 button.ghost { background: transparent; color: var(--muted); }
 button.small { padding: 6px 12px; font-size: 0.8rem; }
 
-.matches { margin-top: 14px; display: grid; gap: 8px; }
+.match-tools { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.match-tools .check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.88rem; cursor: pointer; }
+.match-tools .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.match-tools .message { margin: 0; }
+
+.matches { margin-top: 10px; display: grid; gap: 8px; }
 .match {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line);

@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import socketserver
+import subprocess
+import sys
 import threading
 import unittest
 
@@ -182,6 +184,26 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.router.uninstalled, [os.getpid()])
         status, _, payload = self._get("/api/state")
         self.assertFalse(payload["running"])
+
+    def test_start_with_multiple_pids(self):
+        self._start()
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+        self.addCleanup(child.wait)
+        self.addCleanup(child.terminate)
+        status, payload = self._post(
+            "/api/start",
+            {
+                "pids": [os.getpid(), child.pid],
+                "proxy": {"kind": "http", "host": "127.0.0.1", "port": self.proxy.port},
+                "port": 0,
+            },
+        )
+        self.assertTrue(payload["ok"], payload)
+        self.assertEqual(set(payload["pids"]), {os.getpid(), child.pid})
+        self.assertEqual({pid for pid, _, _ in self.router.installed}, {os.getpid(), child.pid})
+        status, payload = self._post("/api/stop", {})
+        self.assertTrue(payload["ok"])
+        self.assertEqual(set(self.router.uninstalled), {os.getpid(), child.pid})
 
     def test_test_proxy_failure(self):
         self._start()
