@@ -31,6 +31,11 @@ class WebAssetTests(unittest.TestCase):
         self.assertEqual(sorted(ids_used - ids_in_html), [])
         self.assertIn("selected-pid", ids_in_html)
 
+    def test_select_all_control_exists(self):
+        self.assertIn("select-all", self.html)
+        self.assertIn("selection-count", self.html)
+        self.assertIn("pids:", self.js)
+
     def test_dashboard_uses_english(self):
         self.assertEqual(PERSIAN.findall(self.html), [])
         self.assertEqual(PERSIAN.findall(self.js), [])

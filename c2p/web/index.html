@@ -26,6 +26,10 @@
         <input id="program-name" type="text" placeholder="e.g. chrome.exe or /usr/bin/firefox" autocomplete="off">
         <button id="find-btn" class="secondary" type="button">Find</button>
       </div>
+      <div class="match-tools">
+        <label class="check"><input id="select-all" type="checkbox"> Select all matches</label>
+        <span id="selection-count" class="message muted"></span>
+      </div>
       <div id="matches" class="matches" aria-live="polite"></div>
       <p id="find-message" class="message muted"></p>
     </section>

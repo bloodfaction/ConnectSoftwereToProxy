@@ -25,6 +25,7 @@ class Target:
     partial: bool = False
     wait: bool = False
     timeout: float = 30.0
+    pids: Optional[List[int]] = None
 
 
 @dataclass
@@ -136,6 +137,13 @@ class Engine:
         return {"pid": info.pid, "name": info.name, "path": info.path}
 
     def _resolve_pids(self, target: Target) -> List[int]:
+        if target.pids:
+            missing = [pid for pid in target.pids if not pid_exists(pid)]
+            if missing:
+                raise TargetNotFound(
+                    "processes with PID(s) no longer exist: " + ", ".join(str(pid) for pid in missing)
+                )
+            return list(target.pids)
         if target.pid is not None:
             if pid_exists(target.pid):
                 return [target.pid]
@@ -176,7 +184,13 @@ class Engine:
             raise
         self._pids = pids
         self._target = target
-        self.log.info(f"routing {target.name or target.pid} -> {proxy.redacted()} (local port {port})")
+        if target.name:
+            label = target.name
+        elif target.pids:
+            label = ", ".join(str(pid) for pid in target.pids)
+        else:
+            label = str(target.pid)
+        self.log.info(f"routing {label} -> {proxy.redacted()} (local port {port})")
         return StartResult(pids=pids, local_port=port, router=self.router.describe(), proxy=proxy.redacted())
 
     async def stop(self) -> None:
@@ -191,7 +205,11 @@ class Engine:
         return {
             "running": self._relay is not None and bool(self._pids),
             "pids": list(self._pids),
-            "target": (self._target.name if self._target and self._target.name else (self._target.pid if self._target else None)),
+            "target": (
+                self._target.name
+                if self._target and self._target.name
+                else (", ".join(str(pid) for pid in self._target.pids) if self._target and self._target.pids else (self._target.pid if self._target else None))
+            ),
             "local_port": self._local_port,
             "proxy": self._upstream.describe() if self._upstream is not None else None,
             "router": self.router.describe(),
